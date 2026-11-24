@@ -153,6 +153,128 @@ app.get("/api/books/:id", async (req, res, next) => {
   }
 });
 
+app.post("/api/books", async (req, res, next) => {
+  try {
+    const { error, data } = validateBook(req.body);
+    if (error) {
+      return res.status(400).json({ error });
+    }
+
+    const books = await getAllBooks();
+    if (isDuplicateBook(books, data.title, data.author)) {
+      return res.status(409).json({ error: "A book with this title and author already exists" });
+    }
+
+    const created = await createBook(data);
+    res.status(201).location(`/api/books/${created.id}`).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book ID must be a positive integer" });
+    }
+
+    const existing = await getBookById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Book not found" });
+    }
+
+    const { error, data } = validateBook(req.body);
+    if (error) {
+      return res.status(400).json({ error });
+    }
+
+    const books = await getAllBooks();
+    if (isDuplicateBook(books, data.title, data.author, id)) {
+      return res.status(409).json({ error: "Another book with this title and author already exists" });
+    }
+
+    const updated = await updateBook(id, data);
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book ID must be a positive integer" });
+    }
+
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ error: "Request body must be a JSON object" });
+    }
+
+    const existing = await getBookById(id);
+    if (!existing) {
+      return res.status(404).json({ error: "Book not found" });
+    }
+
+    const merged = {
+      ...existing,
+      ...req.body,
+      ...(req.body.read === false && req.body.rating === undefined ? { rating: null } : {})
+    };
+
+    const { error, data } = validateBook(merged);
+    if (error) {
+      return res.status(400).json({ error });
+    }
+
+    const books = await getAllBooks();
+    if (isDuplicateBook(books, data.title, data.author, id)) {
+      return res.status(409).json({ error: "Another book with this title and author already exists" });
+    }
+
+    const updated = await updateBook(id, data);
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book ID must be a positive integer" });
+    }
+
+    const deleted = await deleteBook(id);
+    if (!deleted) {
+      return res.status(404).json({ error: "Book not found" });
+    }
+
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/api/crash", async (req, res, next) => {
+  try {
+    throw new Error("Simulated server crash for testing");
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong" });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
