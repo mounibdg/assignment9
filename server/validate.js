@@ -26,7 +26,7 @@ export function validateBook(body){
         return {error: `Genre must be one of: ${ALLOWED_GENRES.join(", ")}`};
     }
 
-    const read = body.read === underfined ? false : body.read;
+    const read = body.read === undefined ? false : body.read;
     if (typeof read !== "boolean"){
         return {error: "Read status must be a boolean (true of false)"};
     }
