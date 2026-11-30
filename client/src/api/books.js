@@ -1,60 +1,79 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const API_BASE = "/api";
 
-async function request(path, options = {}) {
-  const { body, headers, ...rest } = options;
-
-  const config = {
-    ...rest,
-    headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
-  };
-
-  const response = await fetch(`${BASE_URL}${path}`, config);
-
-  if (response.status === 204) {
+async function handleResponse(res) {
+  if (res.status === 204) {
     return null;
   }
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(data?.error || `Request failed with status ${response.status}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed with status ${res.status}`);
   }
-
   return data;
 }
 
-export function fetchBooks(params = {}, signal) {
-  const searchParams = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") {
-      searchParams.set(key, String(value));
-    }
-  }
-  const queryString = searchParams.toString();
-  const path = queryString ? `/books?${queryString}` : "/books";
-  return request(path, { signal });
+export async function getAuthors() {
+  const res = await fetch(`${API_BASE}/authors`);
+  return handleResponse(res);
 }
 
-export function fetchStats(signal) {
-  return request("/stats", { signal });
+export async function createAuthor(authorData) {
+  const res = await fetch(`${API_BASE}/authors`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(authorData)
+  });
+  return handleResponse(res);
 }
 
-export function createBook(bookData) {
-  return request("/books", { method: "POST", body: bookData });
+export async function deleteAuthor(id) {
+  const res = await fetch(`${API_BASE}/authors/${id}`, {
+    method: "DELETE"
+  });
+  return handleResponse(res);
 }
 
-export function replaceBook(id, bookData) {
-  return request(`/books/${id}`, { method: "PUT", body: bookData });
+export async function getBooks(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.genre && filters.genre !== "all") params.set("genre", filters.genre);
+  if (filters.read && filters.read !== "all") params.set("read", filters.read);
+  if (filters.author && filters.author !== "all") params.set("author", filters.author);
+  if (filters.tag) params.set("tag", filters.tag);
+  if (filters.search) params.set("search", filters.search);
+  if (filters.sort) params.set("sort", filters.sort);
+
+  const query = params.toString();
+  const url = query ? `${API_BASE}/books?${query}` : `${API_BASE}/books`;
+  const res = await fetch(url);
+  return handleResponse(res);
 }
 
-export function patchBook(id, partialData) {
-  return request(`/books/${id}`, { method: "PATCH", body: partialData });
+export async function getStats() {
+  const res = await fetch(`${API_BASE}/books/stats`);
+  return handleResponse(res);
 }
 
-export function deleteBook(id) {
-  return request(`/books/${id}`, { method: "DELETE" });
+export async function createBook(bookData) {
+  const res = await fetch(`${API_BASE}/books`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bookData)
+  });
+  return handleResponse(res);
+}
+
+export async function updateBook(id, bookData) {
+  const res = await fetch(`${API_BASE}/books/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bookData)
+  });
+  return handleResponse(res);
+}
+
+export async function deleteBook(id) {
+  const res = await fetch(`${API_BASE}/books/${id}`, {
+    method: "DELETE"
+  });
+  return handleResponse(res);
 }
