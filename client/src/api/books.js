@@ -1,5 +1,4 @@
-const API_BASE = "/api";
-
+const API_BASE = "http://localhost:3000/api";
 async function handleResponse(res) {
   if (res.status === 204) {
     return null;
