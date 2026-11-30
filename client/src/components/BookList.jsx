@@ -1,90 +1,82 @@
 export default function BookList({
   books,
   loading,
-  error,
-  busyId,
   onToggleRead,
-  onRate,
   onEdit,
-  onDelete
+  onDelete,
+  onTagClick
 }) {
   if (loading) {
-    return <p className="status-msg">Loading books...</p>;
+    return <p>Loading books...</p>;
   }
 
-  if (error) {
-    return <p className="error-banner">{error}</p>;
-  }
-
-  if (books.length === 0) {
-    return <p className="status-msg">No books match your filters.</p>;
+  if (!books.length) {
+    return <p className="empty-state">No books match your filters.</p>;
   }
 
   return (
-    <section className="book-list">
-      <h2>Books ({books.length})</h2>
-      <ul>
-        {books.map((book) => {
-          const isBusy = busyId === book.id;
-          return (
-            <li key={book.id} className="book-card">
-              <div className="book-info">
-                <h3>
-                  {book.title} <span className="book-year">({book.year})</span>
-                </h3>
-                <p>
-                  by <strong>{book.author}</strong> • Genre: <em>{book.genre}</em>
-                </p>
-                <p>
-                  Status: <strong>{book.read ? "Read ✓" : "Unread"}</strong> • Rating:{" "}
-                  <strong>{book.rating !== null ? `${book.rating} / 5 ★` : "Unrated"}</strong>
-                </p>
+    <div className="book-list">
+      {books.map((book) => {
+        const authorName =
+          typeof book.author === "object" && book.author !== null
+            ? book.author.name
+            : book.author || "Unknown Author";
+
+        return (
+          <article key={book.id} className="book-card">
+            <div className="book-card-header">
+              <h3>{book.title}</h3>
+              <span className={`badge ${book.read ? "badge-read" : "badge-unread"}`}>
+                {book.read ? "Read" : "Unread"}
+              </span>
+            </div>
+
+            <p className="book-meta">
+              <strong>{authorName}</strong> · {book.year} ·{" "}
+              <span className="genre-tag">{book.genre}</span>
+            </p>
+
+            {book.read && book.rating !== null && (
+              <p className="book-rating">Rating: {"★".repeat(book.rating)} ({book.rating}/5)</p>
+            )}
+
+            {Array.isArray(book.tags) && book.tags.length > 0 && (
+              <div
+                className="book-tags"
+                style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", margin: "0.5rem 0" }}
+              >
+                {book.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="tag-pill"
+                    onClick={() => onTagClick && onTagClick(tag)}
+                    title={`Filter by #${tag}`}
+                  >
+                    #{tag}
+                  </button>
+                ))}
               </div>
+            )}
 
-              <div className="book-actions">
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => onToggleRead(book)}
-                >
-                  {book.read ? "Mark Unread" : "Mark Read"}
-                </button>
-
-                <select
-                  aria-label={`Rate ${book.title}`}
-                  disabled={!book.read || isBusy}
-                  value={book.rating ?? ""}
-                  onChange={(e) =>
-                    onRate(book.id, e.target.value === "" ? null : Number(e.target.value))
-                  }
-                >
-                  <option value="">No Rating</option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>{n} ★</option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => onEdit(book)}
-                >
-                  Edit
-                </button>
-
-                <button
-                  type="button"
-                  className="delete-btn"
-                  disabled={isBusy}
-                  onClick={() => onDelete(book.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+            <div className="book-actions">
+              <button type="button" onClick={() => onToggleRead(book)}>
+                {book.read ? "Mark Unread" : "Mark Read"}
+              </button>
+              <button type="button" onClick={() => onEdit(book)}>
+                Edit
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => onDelete(book.id)}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        );
+      })}
+    </div>
   );
 }
