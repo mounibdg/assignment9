@@ -1,47 +1,84 @@
-const GENRES = ["fiction", "non-fiction", "science", "history", "fantasy", "biography"];
+const GENRES = [
+  "all",
+  "fiction",
+  "non-fiction",
+  "science",
+  "history",
+  "fantasy",
+  "other"
+];
 
-export default function FilterControls({ filters, onChange }) {
+export default function FilterControls({
+  filters,
+  authors = [],
+  onFilterChange,
+  onReset
+}) {
   function handleChange(field, value) {
-    onChange({ ...filters, [field]: value });
+    onFilterChange({ ...filters, [field]: value });
   }
 
   return (
-    <section className="filter-controls">
-      <h2>Search & Filter</h2>
-      <div className="controls-row">
-        <input
-          type="text"
-          placeholder="Search title or author..."
-          value={filters.q}
-          onChange={(e) => handleChange("q", e.target.value)}
-        />
+    <div className="filter-controls">
+      <input
+        type="text"
+        placeholder="Search title or author..."
+        value={filters.search}
+        onChange={(e) => handleChange("search", e.target.value)}
+      />
 
-        <select value={filters.genre} onChange={(e) => handleChange("genre", e.target.value)}>
-          <option value="">All Genres</option>
-          {GENRES.map((g) => (
-            <option key={g} value={g}>{g}</option>
-          ))}
-        </select>
+      <select
+        value={filters.author}
+        onChange={(e) => handleChange("author", e.target.value)}
+      >
+        <option value="all">All Authors</option>
+        {authors.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+      </select>
 
-        <select value={filters.read} onChange={(e) => handleChange("read", e.target.value)}>
-          <option value="">All Statuses</option>
-          <option value="true">Read</option>
-          <option value="false">Unread</option>
-        </select>
+      <select
+        value={filters.genre}
+        onChange={(e) => handleChange("genre", e.target.value)}
+      >
+        {GENRES.map((g) => (
+          <option key={g} value={g}>
+            {g === "all" ? "All Genres" : g}
+          </option>
+        ))}
+      </select>
 
-        <select value={filters.sort} onChange={(e) => handleChange("sort", e.target.value)}>
-          <option value="id">Sort by ID</option>
-          <option value="title">Sort by Title</option>
-          <option value="author">Sort by Author</option>
-          <option value="year">Sort by Year</option>
-          <option value="rating">Sort by Rating</option>
-        </select>
+      <select
+        value={filters.read}
+        onChange={(e) => handleChange("read", e.target.value)}
+      >
+        <option value="all">All Status</option>
+        <option value="true">Read</option>
+        <option value="false">Unread</option>
+      </select>
 
-        <select value={filters.order} onChange={(e) => handleChange("order", e.target.value)}>
-          <option value="asc">Ascending</option>
-          <option value="desc">Descending</option>
-        </select>
-      </div>
-    </section>
+      <input
+        type="text"
+        placeholder="Filter by tag..."
+        value={filters.tag}
+        onChange={(e) => handleChange("tag", e.target.value)}
+      />
+
+      <select
+        value={filters.sort}
+        onChange={(e) => handleChange("sort", e.target.value)}
+      >
+        <option value="">Sort: Default</option>
+        <option value="title">Title (A–Z)</option>
+        <option value="year">Year (Newest)</option>
+        <option value="rating">Rating (Highest)</option>
+      </select>
+
+      <button type="button" onClick={onReset}>
+        Reset
+      </button>
+    </div>
   );
 }
