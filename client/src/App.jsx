@@ -1,168 +1,153 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
-  fetchBooks,
-  fetchStats,
+  getAuthors,
+  createAuthor,
+  getBooks,
+  getStats,
   createBook,
-  replaceBook,
-  patchBook,
+  updateBook,
   deleteBook
-} from "./api/books";
-import StatsPanel from "./components/StatsPanel";
-import FilterControls from "./components/FilterControls";
-import BookForm from "./components/BookForm";
-import BookList from "./components/BookList";
+} from "./api/books.js";
+import StatsPanel from "./components/StatsPanel.jsx";
+import BookForm from "./components/BookForm.jsx";
+import FilterControls from "./components/FilterControls.jsx";
+import BookList from "./components/BookList.jsx";
 import "./App.css";
+
+const INITIAL_FILTERS = {
+  search: "",
+  author: "all",
+  genre: "all",
+  read: "all",
+  tag: "",
+  sort: ""
+};
 
 export default function App() {
   const [books, setBooks] = useState([]);
+  const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
-  const [filters, setFilters] = useState({
-    q: "",
-    genre: "",
-    read: "",
-    sort: "id",
-    order: "asc"
-  });
-
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [editingBook, setEditingBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [editingBook, setEditingBook] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [busyId, setBusyId] = useState(null);
-  const [refreshTick, setRefreshTick] = useState(0);
 
-  const loadStats = useCallback(async (signal) => {
-    try {
-      const data = await fetchStats(signal);
-      setStats(data);
-    } catch (err) {
-      if (err.name !== "AbortError") {
-        console.error("Failed to load stats:", err);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
-
-    fetchBooks(filters, controller.signal)
-      .then((data) => {
-        setBooks(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (err.name === "AbortError") return;
-        setError(err.message);
-        setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [filters, refreshTick]);
+    try {
+      const [booksData, authorsData, statsData] = await Promise.all([
+        getBooks(filters),
+        getAuthors(),
+        getStats()
+      ]);
+      setBooks(booksData);
+      setAuthors(authorsData);
+      setStats(statsData);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    loadStats(controller.signal);
-    return () => controller.abort();
-  }, [loadStats, refreshTick]);
+    loadData();
+  }, [loadData]);
 
-  async function handleSaveBook(payload) {
-    setIsSubmitting(true);
-    setActionError("");
-    try {
-      if (editingBook) {
-        const updated = await replaceBook(editingBook.id, payload);
-        setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-        setEditingBook(null);
-      } else {
-        await createBook(payload);
-      }
-      setRefreshTick((t) => t + 1);
-    } finally {
-      setIsSubmitting(false);
+  async function handleCreateAuthor(authorData) {
+    const created = await createAuthor(authorData);
+    const updatedAuthors = await getAuthors();
+    setAuthors(updatedAuthors);
+    return created;
+  }
+
+  async function handleFormSubmit(payload) {
+    if (editingBook) {
+      await updateBook(editingBook.id, payload);
+      setEditingBook(null);
+    } else {
+      await createBook(payload);
     }
+    await loadData();
   }
 
   async function handleToggleRead(book) {
-    setBusyId(book.id);
-    setActionError("");
-    try {
-      const nextRead = !book.read;
-      const updated = await patchBook(book.id, {
-        read: nextRead,
-        ...(nextRead ? {} : { rating: null })
-      });
-      setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-      setRefreshTick((t) => t + 1);
-    } catch (err) {
-      setActionError(err.message);
-    } finally {
-      setBusyId(null);
-    }
-  }
+    const nextRead = !book.read;
+    const authorId =
+      typeof book.author === "object" && book.author !== null
+        ? book.author.id
+        : book.author;
 
-  async function handleRate(id, rating) {
-    setBusyId(id);
-    setActionError("");
     try {
-      const updated = await patchBook(id, { rating });
-      setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-      setRefreshTick((t) => t + 1);
+      await updateBook(book.id, {
+        title: book.title,
+        author: authorId,
+        year: book.year,
+        genre: book.genre,
+        read: nextRead,
+        rating: nextRead ? book.rating : null,
+        tags: book.tags || []
+      });
+      await loadData();
     } catch (err) {
-      setActionError(err.message);
-    } finally {
-      setBusyId(null);
+      setError(err.message);
     }
   }
 
   async function handleDelete(id) {
-    setBusyId(id);
-    setActionError("");
     try {
       await deleteBook(id);
-      setBooks((prev) => prev.filter((b) => b.id !== id));
-      if (editingBook?.id === id) {
+      if (editingBook && editingBook.id === id) {
         setEditingBook(null);
       }
-      setRefreshTick((t) => t + 1);
+      await loadData();
     } catch (err) {
-      setActionError(err.message);
-    } finally {
-      setBusyId(null);
+      setError(err.message);
     }
   }
 
+  function handleTagClick(tag) {
+    setFilters((prev) => ({
+      ...prev,
+      tag: prev.tag === tag ? "" : tag
+    }));
+  }
+
   return (
-    <main className="app-container">
-      <header>
+    <div className="app-container">
+      <header className="app-header">
         <h1>Reading List</h1>
+        <p>Track your books, authors, ratings, and tags</p>
       </header>
 
-      {actionError && <p className="error-banner">{actionError}</p>}
+      {error && <div className="error-banner">{error}</div>}
 
       <StatsPanel stats={stats} />
 
       <BookForm
+        authors={authors}
+        onSubmit={handleFormSubmit}
+        onCreateAuthor={handleCreateAuthor}
         editingBook={editingBook}
-        onSave={handleSaveBook}
-        onCancel={() => setEditingBook(null)}
-        isSubmitting={isSubmitting}
+        onCancelEdit={() => setEditingBook(null)}
       />
 
-      <FilterControls filters={filters} onChange={setFilters} />
+      <FilterControls
+        filters={filters}
+        authors={authors}
+        onFilterChange={setFilters}
+        onReset={() => setFilters(INITIAL_FILTERS)}
+      />
 
       <BookList
         books={books}
         loading={loading}
-        error={error}
-        busyId={busyId}
         onToggleRead={handleToggleRead}
-        onRate={handleRate}
         onEdit={setEditingBook}
         onDelete={handleDelete}
+        onTagClick={handleTagClick}
       />
-    </main>
+    </div>
   );
 }
