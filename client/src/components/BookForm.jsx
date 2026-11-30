@@ -1,134 +1,288 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-const GENRES = ["fiction", "non-fiction", "science", "history", "fantasy", "biography"];
+const GENRES = [
+  "fiction",
+  "non-fiction",
+  "science",
+  "history",
+  "fantasy",
+  "other"
+];
 
-const EMPTY_FORM = {
-  title: "",
-  author: "",
-  year: new Date().getFullYear(),
-  genre: "fiction",
-  read: false,
-  rating: ""
-};
-
-export default function BookForm({ editingBook, onSave, onCancel, isSubmitting }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+export default function BookForm({
+  authors = [],
+  onSubmit,
+  onCreateAuthor,
+  editingBook,
+  onCancelEdit
+}) {
+  const [title, setTitle] = useState("");
+  const [authorId, setAuthorId] = useState("");
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [genre, setGenre] = useState("fiction");
+  const [read, setRead] = useState(false);
+  const [rating, setRating] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+
+  const [showNewAuthor, setShowNewAuthor] = useState(false);
+  const [newAuthorName, setNewAuthorName] = useState("");
+  const [newAuthorBirthYear, setNewAuthorBirthYear] = useState("");
+  const [creatingAuthor, setCreatingAuthor] = useState(false);
 
   useEffect(() => {
     if (editingBook) {
-      setForm({
-        title: editingBook.title,
-        author: editingBook.author,
-        year: editingBook.year,
-        genre: editingBook.genre,
-        read: editingBook.read,
-        rating: editingBook.rating ?? ""
-      });
+      setTitle(editingBook.title || "");
+      setAuthorId(editingBook.author?.id || editingBook.author || "");
+      setYear(editingBook.year || new Date().getFullYear());
+      setGenre(editingBook.genre || "fiction");
+      setRead(Boolean(editingBook.read));
+      setRating(editingBook.rating ?? "");
+      setTagsInput(Array.isArray(editingBook.tags) ? editingBook.tags.join(", ") : "");
+      setFormError("");
     } else {
-      setForm(EMPTY_FORM);
+      setTitle("");
+      setAuthorId((prev) => prev || authors[0]?.id || "");
+      setYear(new Date().getFullYear());
+      setGenre("fiction");
+      setRead(false);
+      setRating("");
+      setTagsInput("");
+      setFormError("");
     }
+  }, [editingBook, authors]);
+
+  async function handleAddAuthor(e) {
+    e.preventDefault();
+    if (!newAuthorName.trim()) {
+      setFormError("New author name is required");
+      return;
+    }
+
+    setCreatingAuthor(true);
     setFormError("");
-  }, [editingBook]);
+    try {
+      const payload = { name: newAuthorName.trim() };
+      if (newAuthorBirthYear !== "") {
+        payload.birthYear = Number(newAuthorBirthYear);
+      }
+      const created = await onCreateAuthor(payload);
+      setAuthorId(created.id);
+      setNewAuthorName("");
+      setNewAuthorBirthYear("");
+      setShowNewAuthor(false);
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setCreatingAuthor(false);
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setFormError("");
 
+    if (!authorId) {
+      setFormError("Please select or create an author");
+      return;
+    }
+
+    const parsedTags = tagsInput
+      .split(",")
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (parsedTags.length > 5) {
+      setFormError("A book can have at most 5 tags");
+      return;
+    }
+
     const payload = {
-      title: form.title,
-      author: form.author,
-      year: Number(form.year),
-      genre: form.genre,
-      read: form.read,
-      rating: form.read && form.rating !== "" ? Number(form.rating) : null
+      title: title.trim(),
+      author: authorId,
+      year: Number(year),
+      genre,
+      read,
+      rating: read && rating !== "" ? Number(rating) : null,
+      tags: parsedTags
     };
 
+    setSubmitting(true);
     try {
-      await onSave(payload);
+      await onSubmit(payload);
       if (!editingBook) {
-        setForm(EMPTY_FORM);
+        setTitle("");
+        setYear(new Date().getFullYear());
+        setGenre("fiction");
+        setRead(false);
+        setRating("");
+        setTagsInput("");
       }
     } catch (err) {
       setFormError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
-    <section className="book-form-section">
-      <h2>{editingBook ? `Edit Book: ${editingBook.title}` : "Add a New Book"}</h2>
-      {formError && <p className="error-banner">{formError}</p>}
+    <form className="book-form" onSubmit={handleSubmit}>
+      <h2>{editingBook ? "Edit Book" : "Add a Book"}</h2>
 
-      <form onSubmit={handleSubmit} className="book-form">
-        <input
-          type="text"
-          placeholder="Title"
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          required
-        />
+      {formError && <p className="error-message">{formError}</p>}
 
-        <input
-          type="text"
-          placeholder="Author"
-          value={form.author}
-          onChange={(e) => setForm({ ...form, author: e.target.value })}
-          required
-        />
+      <div className="form-grid">
+        <label>
+          Title
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g., Dune"
+            required
+          />
+        </label>
 
-        <input
-          type="number"
-          placeholder="Year"
-          value={form.year}
-          onChange={(e) => setForm({ ...form, year: e.target.value })}
-          required
-        />
+        <label>
+          Author
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <select
+              value={authorId}
+              onChange={(e) => setAuthorId(e.target.value)}
+              required
+              style={{ flex: 1 }}
+            >
+              <option value="" disabled>
+                Select an author...
+              </option>
+              {authors.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                  {a.birthYear ? ` (${a.birthYear})` : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowNewAuthor((prev) => !prev)}
+            >
+              {showNewAuthor ? "Cancel" : "+ New"}
+            </button>
+          </div>
+        </label>
 
-        <select
-          value={form.genre}
-          onChange={(e) => setForm({ ...form, genre: e.target.value })}
-        >
-          {GENRES.map((g) => (
-            <option key={g} value={g}>{g}</option>
-          ))}
-        </select>
+        {showNewAuthor && (
+          <div
+            style={{
+              gridColumn: "1 / -1",
+              display: "flex",
+              gap: "0.5rem",
+              flexWrap: "wrap",
+              padding: "0.75rem",
+              borderRadius: "6px",
+              border: "1px solid #444"
+            }}
+          >
+            <input
+              type="text"
+              value={newAuthorName}
+              onChange={(e) => setNewAuthorName(e.target.value)}
+              placeholder="New author name"
+            />
+            <input
+              type="number"
+              value={newAuthorBirthYear}
+              onChange={(e) => setNewAuthorBirthYear(e.target.value)}
+              placeholder="Birth year (optional)"
+              min="1000"
+              max={new Date().getFullYear()}
+            />
+            <button
+              type="button"
+              onClick={handleAddAuthor}
+              disabled={creatingAuthor}
+            >
+              {creatingAuthor ? "Saving..." : "Save Author"}
+            </button>
+          </div>
+        )}
+
+        <label>
+          Year
+          <input
+            type="number"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            min="1000"
+            max={new Date().getFullYear()}
+            required
+          />
+        </label>
+
+        <label>
+          Genre
+          <select value={genre} onChange={(e) => setGenre(e.target.value)}>
+            {GENRES.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Tags (comma-separated, max 5)
+          <input
+            type="text"
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            placeholder="e.g., sci-fi, classic"
+          />
+        </label>
 
         <label className="checkbox-label">
           <input
             type="checkbox"
-            checked={form.read}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                read: e.target.checked,
-                rating: e.target.checked ? form.rating : ""
-              })
-            }
+            checked={read}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setRead(checked);
+              if (!checked) setRating("");
+            }}
           />
-          Read
+          Already read
         </label>
 
-        <select
-          value={form.rating}
-          disabled={!form.read}
-          onChange={(e) => setForm({ ...form, rating: e.target.value })}
-        >
-          <option value="">No Rating</option>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <option key={n} value={n}>{n} ★</option>
-          ))}
-        </select>
+        {read && (
+          <label>
+            Rating (1–5)
+            <select value={rating} onChange={(e) => setRating(e.target.value)}>
+              <option value="">No rating</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n} / 5
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : editingBook ? "Update Book" : "Add Book"}
+      <div className="form-actions">
+        <button type="submit" disabled={submitting}>
+          {submitting
+            ? "Saving..."
+            : editingBook
+            ? "Update Book"
+            : "Add Book"}
         </button>
-
         {editingBook && (
-          <button type="button" onClick={onCancel} disabled={isSubmitting}>
+          <button type="button" onClick={onCancelEdit}>
             Cancel
           </button>
         )}
-      </form>
-    </section>
+      </div>
+    </form>
   );
 }
