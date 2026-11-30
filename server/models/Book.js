@@ -1,5 +1,5 @@
 import mongoose  from "mongoose";
-import { applyToJSON } from "./toJSONTransform";
+import { applyToJSON } from "./toJSONTransform.js";
 
 export const ALLOWED_GENRES=[
     "fiction"
@@ -28,10 +28,9 @@ const bookSchema = new mongoose.Schema(
             type: Number,
             required: [true , "Year is required"],
             min: [1000, "Year must be at leat 1k"],
-            max: [() => Date().getFullYear(), "year cannot be in the future"],
             validate:{
-                validator : Number.isInteger,
-                message: "year must be an integer"
+                validator :(v) => Number.isInteger(v) && v <= new Date().getFullYear(),
+                message: "year must be an integer and cannot be in the future"
             }
         },
         genre: {
