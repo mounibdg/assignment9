@@ -231,7 +231,8 @@ app.get("/api/books/stats", async (req, res, next) => {
                 readBooks: { $sum: { $cond: ["$read", 1, 0] } },
                 unreadBooks: { $sum: { $cond: ["$read", 0, 1] } },
                 averageRating: {
-                  $avg: {$cond: [
+                  $avg: {
+                    $cond: [
                       { $and: ["$read", { $ne: ["$rating", null] }] },
                       "$rating",
                       null
@@ -242,7 +243,8 @@ app.get("/api/books/stats", async (req, res, next) => {
             }
           ],
           byGenre: [
-            { $group: { _id: "$genre", count: { $sum: 1 } } }, {$sort: { _id: 1 } }
+            { $group: { _id: "$genre", count: { $sum: 1 } } },
+            { $sort: { _id: 1 } }
           ]
         }
       }
@@ -304,7 +306,7 @@ app.get("/api/books", async (req, res, next) => {
       const regex = new RegExp(escaped, "i");
       const matchingAuthors = await Author.find({ name: regex }).select("_id");
       const authorIds = matchingAuthors.map((a) => a._id);
-      filter.$or = [{ title: regex }, { author: {$in: authorIds } }];
+      filter.$or = [{ title: regex }, { author: { $in: authorIds } }];
     }
 
     let sortOption = { createdAt: -1 };

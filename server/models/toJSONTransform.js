@@ -10,3 +10,5 @@ export function applyToJSONTransform(schema) {
     }
   });
 }
+
+export const applyToJSON = applyToJSONTransform;
