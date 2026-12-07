@@ -1,4 +1,4 @@
-const GENRES = [
+﻿const GENRES = [
   "all",
   "fiction",
   "non-fiction",
@@ -71,7 +71,7 @@ export default function FilterControls({
         onChange={(e) => handleChange("sort", e.target.value)}
       >
         <option value="">Sort: Default</option>
-        <option value="title">Title (A–Z)</option>
+        <option value="title">Title (Aâ€“Z)</option>
         <option value="year">Year (Newest)</option>
         <option value="rating">Rating (Highest)</option>
       </select>

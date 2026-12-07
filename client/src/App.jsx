@@ -1,9 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+﻿import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./AuthContext.jsx";
 import ProtectedRoute from "./ProtectedRoute.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import BooksPage from "./pages/BooksPage.jsx";
-import "./App.css";
 
 export default function App() {
   return (

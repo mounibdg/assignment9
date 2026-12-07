@@ -1,4 +1,4 @@
-import { apiRequest } from "./request.js";
+﻿import { apiRequest } from "./request.js";
 
 export function getAuthors() {
   return apiRequest("/authors");

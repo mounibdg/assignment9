@@ -1,4 +1,4 @@
-import { apiRequest } from "./request.js";
+﻿import { apiRequest } from "./request.js";
 
 export function registerUser(email, password) {
   return apiRequest("/auth/register", {

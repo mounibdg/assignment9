@@ -1,4 +1,4 @@
-export default function BookList({
+﻿export default function BookList({
   books,
   loading,
   onToggleRead,
@@ -32,12 +32,12 @@ export default function BookList({
             </div>
 
             <p className="book-meta">
-              <strong>{authorName}</strong> · {book.year} ·{" "}
+              <strong>{authorName}</strong> Â· {book.year} Â·{" "}
               <span className="genre-tag">{book.genre}</span>
             </p>
 
             {book.read && book.rating !== null && (
-              <p className="book-rating">Rating: {"★".repeat(book.rating)} ({book.rating}/5)</p>
+              <p className="book-rating">Rating: {"â˜…".repeat(book.rating)} ({book.rating}/5)</p>
             )}
 
             {Array.isArray(book.tags) && book.tags.length > 0 && (

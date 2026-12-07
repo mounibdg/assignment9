@@ -1,4 +1,4 @@
-export default function StatsPanel({ stats }) {
+﻿export default function StatsPanel({ stats }) {
   if (!stats) return null;
 
   const genreEntries = Object.entries(stats.byGenre || {});
@@ -18,7 +18,7 @@ export default function StatsPanel({ stats }) {
       {genreEntries.length > 0 && (
         <p className="genre-breakdown">
           <strong>By Genre:</strong>{" "}
-          {genreEntries.map(([genre, count]) => `${genre} (${count})`).join(" • ")}
+          {genreEntries.map(([genre, count]) => `${genre} (${count})`).join(" â€¢ ")}
         </p>
       )}
     </section>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 
 const GENRES = [
   "fiction",
@@ -256,7 +256,7 @@ export default function BookForm({
 
         {read && (
           <label>
-            Rating (1–5)
+            Rating (1â€“5)
             <select value={rating} onChange={(e) => setRating(e.target.value)}>
               <option value="">No rating</option>
               {[1, 2, 3, 4, 5].map((n) => (
