@@ -442,4 +442,22 @@ app.use((err, _req, res, _next) => {
   }
 
   if (err.name === "CastError") {
-    return res.status
+    return res.status(400).json({ error: "Invalid value format" });
+  }
+
+  console.error("Unhandled server error:", err);
+  return res.status(500).json({ error: "Internal server error" });
+});
+
+async function start() {
+  await mongoose.connect(MONGODB_URI);
+  console.log("Connected to MongoDB");
+  app.listen(PORT, () => {
+    console.log(`Server listening on http://localhost:${PORT}`);
+  });
+}
+
+start().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
